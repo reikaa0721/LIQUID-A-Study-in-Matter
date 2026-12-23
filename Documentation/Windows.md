@@ -5,7 +5,7 @@
 ## 1 · 取得设备包
 
 1. 下载 [Liquid-unsigned.ipa](https://raw.githubusercontent.com/reikaa0721/LIQUID-A-Study-in-Matter/main/Downloads/Liquid-unsigned.ipa) 和 [SHA256SUMS](https://raw.githubusercontent.com/reikaa0721/LIQUID-A-Study-in-Matter/main/Downloads/SHA256SUMS)，保存在同一目录。如果校验文件在浏览器里显示为文字，请另存为 SHA256SUMS，不加 .txt 后缀。
-2. 也可登录 GitHub，打开 [LIQUID 构建记录](https://github.com/reikaa0721/LIQUID-A-Study-in-Matter/actions/runs/51250195009)，下载 **LIQUID-iPhone-macos-26-intel** 压缩包并在 Windows 右键“全部解压”。保留里面的 IPA 原样。源码 ZIP 和 Simulator 附件都不能安装。
+2. 也可登录 GitHub，打开 [LIQUID 构建记录](https://github.com/reikaa0721/LIQUID-A-Study-in-Matter/actions/runs/51253369433)，下载 **LIQUID-iPhone-macos-26-intel** 压缩包并在 Windows 右键“全部解压”。保留里面的 IPA 原样。源码 ZIP 和 Simulator 附件都不能安装。
 3. 在保存两个文件的文件夹里打开 PowerShell，执行下列命令。结果为 True 才继续。若为 False，重新下载该次构建的压缩包。
 
 ```powershell
