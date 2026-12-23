@@ -32,6 +32,8 @@ final class Tank: MTKView, MTKViewDelegate {
     private var fluid = Fluid()
     private var weights = SIMD4<Float>(1,0,0,0)
     private var day: Float = 0
+    private var camera: EnvironmentCamera?
+    private var usingCamera = false
     private let motion = CMMotionManager()
     private let sound = Resonance()
     private var last = 0.0
@@ -74,6 +76,8 @@ final class Tank: MTKView, MTKViewDelegate {
             motion.deviceMotionUpdateInterval = 1/60
             if motion.isDeviceMotionAvailable { motion.startDeviceMotionUpdates() }
         } else {
+            if usingCamera { camera?.request(false) {} }
+            usingCamera = false
             motion.stopDeviceMotionUpdates()
             sound.stop()
             touches.removeAll()
@@ -163,16 +167,26 @@ final class Tank: MTKView, MTKViewDelegate {
         let viscosity = simd_dot(weights, SIMD4(0.40, 0.78, 0.28, 0.57))
         let tension = simd_dot(weights, SIMD4(0.6, 0.94, 0.46, 0.72))
         g *= settings.gravity * simd_dot(weights, SIMD4(1, 1.35, 0.86, 0.62))
+        let field = settings.reverie ? ReverieField(time: t, aspect: aspect, gain: settings.gravity) : nil
         let steps = dt > 1/60 ? 2 : 1
         var impact = tap
         tap = 0
         for _ in 0..<steps {
             impact = max(impact, fluid.step(dt: dt / Float(steps), aspect: aspect, gravity: g,
                 touches: contacts, viscosity: viscosity * settings.viscosity,
-                tension: tension * settings.tension, strength: 0.6 * settings.strength))
+                tension: tension * settings.tension, strength: 0.6 * settings.strength, field: field))
+        }
+        if settings.camera != usingCamera, let device {
+            usingCamera = settings.camera
+            if camera == nil { camera = EnvironmentCamera(device: device) }
+            camera?.request(usingCamera) { [weak settings] in
+                settings?.camera = false
+                settings?.cameraFailure = true
+            }
         }
         renderer?.draw(particles: fluid.particles, weights: weights, time: t,
-                       light: light, daylight: day, touches: contacts)
+                       light: light, daylight: day, touches: contacts,
+                       camera: usingCamera ? camera?.frame() : nil)
         sound.update(at: time, impact: impact, settings: settings)
     }
 }

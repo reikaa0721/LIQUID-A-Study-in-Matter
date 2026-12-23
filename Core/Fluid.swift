@@ -89,7 +89,8 @@ struct Fluid {
     /// A stalled frame discards excess wall time instead of integrating one huge step.
     @discardableResult
     mutating func step(dt: Float, aspect: Float, gravity: SIMD2<Float>, touches: [Contact],
-                       viscosity: Float, tension: Float, strength: Float) -> Float {
+                       viscosity: Float, tension: Float, strength: Float,
+                       field: ReverieField? = nil) -> Float {
         let height = aspect.isFinite ? min(5, max(0.5, aspect)) : previousAspect
         if previousAspect != height {
             for i in p.indices {
@@ -102,7 +103,7 @@ struct Fluid {
         var impact: Float = 0
         while remainder >= Self.tick {
             remainder -= Self.tick
-            let energy = advance(height, bounded(gravity, 12), touches, unit(viscosity), unit(tension), unit(strength))
+            let energy = advance(height, bounded(gravity, 12), touches, unit(viscosity), unit(tension), unit(strength), field)
             impact = max(impact, energy)
         }
         publish()
@@ -146,7 +147,8 @@ struct Fluid {
     }
 
     private mutating func advance(_ height: Float, _ gravity: V2, _ touches: [Contact],
-                                  _ viscosity: Float, _ tension: Float, _ strength: Float) -> Float {
+                                  _ viscosity: Float, _ tension: Float, _ strength: Float,
+                                  _ field: ReverieField?) -> Float {
         neighbors()
         let dt = Self.tick
         let cohesion = 8 + 64 * tension
@@ -166,6 +168,7 @@ struct Fluid {
         }
         for i in p.indices {
             var speed = v[i] + delta[i] + gravity * dt
+            if let field { speed += field.acceleration(at: p[i], velocity: v[i]) * dt }
             for finger in touches.prefix(8) {
                 let offset = finger.position - p[i]
                 let d2 = dot(offset, offset)

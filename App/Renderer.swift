@@ -1,8 +1,10 @@
 import MetalKit
 import simd
+import CoreVideo
 
 /// One additive thickness pass, then a single optical pass. All dimensions
 /// inside the shader are in viewport widths (including vertical distance).
+@MainActor
 final class Renderer {
     private weak var view: MTKView?
     private let device: MTLDevice
@@ -48,7 +50,7 @@ final class Renderer {
     }
 
     func draw(particles: [SIMD4<Float>], weights: SIMD4<Float>, time: Float,
-              light: Float, daylight: Float, touches: [Contact]) {
+              light: Float, daylight: Float, touches: [Contact], camera: CVMetalTexture?) {
         guard let view, !particles.isEmpty, view.drawableSize.width >= 1,
               view.drawableSize.height >= 1, let drawable = view.currentDrawable,
               let output = view.currentRenderPassDescriptor else { return }
@@ -93,6 +95,11 @@ final class Renderer {
         guard let lens = commands.makeRenderCommandEncoder(descriptor: output) else { return }
         lens.setRenderPipelineState(shade)
         lens.setFragmentTexture(field, index: 0)
+        let photo = camera.flatMap { CVMetalTextureGetTexture($0) }
+        lens.setFragmentTexture(photo ?? field, index: 1)
+        var cameraAspect = photo.map { Float($0.height) / Float($0.width) } ?? 0
+        lens.setFragmentBytes(&cameraAspect, length: 4, index: 3)
+        if let camera { commands.addCompletedHandler { _ in _ = camera } }
         var blend = weights
         lens.setFragmentBytes(&frame, length: 16, index: 0)
         lens.setFragmentBytes(&blend, length: 16, index: 1)

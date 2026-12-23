@@ -9,6 +9,8 @@ import Observation
     var light: Float = 1
     var strength: Float = 1
     var reverie = false
+    var camera = false
+    var cameraFailure = false
     var resetID = 0
     var daylight = UserDefaults.standard.bool(forKey: "daylight") {
         didSet { UserDefaults.standard.set(daylight, forKey: "daylight") }
@@ -106,6 +108,11 @@ struct Studio: View {
             }
         }
         .preferredColorScheme(settings.daylight ? .light : .dark)
+        .alert(copyForLocale("Camera unavailable", "无法使用相机"), isPresented: $settings.cameraFailure) {
+            Button(copyForLocale("OK", "好"), role: .cancel) {}
+        } message: {
+            Text(copyForLocale("Check Camera access in Settings. Studio lighting is still available.", "请在设置中检查相机权限。仍可继续使用模拟光照。"))
+        }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .onChange(of: voiceOver) { wake() }
@@ -153,6 +160,9 @@ struct Studio: View {
                         ? copyForLocale("Dark studio", "深色环境")
                         : copyForLocale("Light studio", "浅色环境"),
                           systemImage: settings.daylight ? "moon" : "sun.max")
+                }
+                Toggle(isOn: $settings.camera) {
+                    Label(copyForLocale("Camera refraction", "相机折射"), systemImage: "camera")
                 }
                 Toggle(isOn: $settings.sound) {
                     Label(copyForLocale("Sound", "声音"), systemImage: "speaker.wave.2")

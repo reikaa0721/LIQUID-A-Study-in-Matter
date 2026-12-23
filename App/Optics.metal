@@ -20,7 +20,10 @@ vertex Raster particleVertex(uint vid [[vertex_id]], uint iid [[instance_id]],
 fragment half4 densityFragment(Raster in [[stage_in]]) {
     float r2 = dot(in.uv, in.uv);
     float3 k = saturate(1.0 - r2 * float3(1, 0.0625, 0.25));
-    return half4(half3(k*k*k * float3(1.0, 0.0625, 0.25)), 0.0h);
+    float3 density = k*k*k * float3(1,0.0625,0.25);
+    float scale = dot(k*k, float3(0.15,0.0059,0.022));
+    float2 slope = in.uv * scale;
+    return half4(half2(density.x,0.68*density.y + 0.32*density.z),half2(slope));
 }
 
 vertex Raster canvasVertex(uint id [[vertex_id]]) {
@@ -31,7 +34,7 @@ vertex Raster canvasVertex(uint id [[vertex_id]]) {
 constexpr sampler linearClamp(coord::normalized, address::clamp_to_edge, filter::linear);
 
 // All radiance values are linear. The display texture applies the sRGB transfer.
-float sq(float a) { return a*a; }
+
 float gaussian(float a) { return exp2(-a*a); }
 float strip(float a, float width, float blur) {
     return 1.0 - smoothstep(width - blur, width + blur, abs(a));
@@ -52,24 +55,20 @@ float3 cyclorama(float2 p, float light, float day) {
 // black flags and a warm rim remain fixed in world space as the surface turns.
 float3 studio(float3 d, float t, float day) {
     float2 s = float2(d.x*0.926 - d.y*0.377, d.x*0.377 + d.y*0.926);
-    float x = s.x, y = s.y + 0.09*sin(t*0.21);
+    float x = s.x + 0.11*s.y*s.y, y = s.y + 0.24*s.x*s.x + 0.09*sin(t*0.21);
     float sky = smoothstep(-0.18, 0.96, -y);
     float3 env = mix(float3(0.006,0.008,0.015), float3(0.65,0.79,1.0), sky*sky);
     env += float3(0.42,0.48,0.55) * smoothstep(0.46,1.0,y);
     env += float3(0.19,0.215,0.25)*day;
     env *= 1.0 - 0.95*strip(y+0.08, 0.145,0.045);
-    float key = strip(y+0.58,0.108,0.022)*strip(x+0.21,0.52,0.026);
-    float slit = strip(y+0.38,0.011,0.008)*strip(x+0.19,0.57,0.045);
-    float edge = strip(x-0.77,0.052,0.014)*strip(y,0.47,0.05);
+    float key = strip(y+0.58,0.096,0.048)*strip(x+0.21,0.52,0.31);
+    float slit = strip(y+0.38,0.009,0.009)*strip(x+0.19,0.57,0.045);
+    float edge = strip(x-0.77,0.028,0.012)*strip(y,0.47,0.31);
     float glint = gaussian((x+0.58)*18.0)*gaussian((y+0.54)*26.0);
     env += float3(0.87,0.94,1.0)*(key*4.8 + slit*6.0 + glint*34.0);
     env += float3(1,0.79,0.62)*(edge*4.0 + gaussian((y-0.74)*34.0)*2.7);
     env += float3(0.35,0.66,1.0)*strip(x+0.93,0.026,0.016)*3.6;
     return env;
-}
-
-float heightEstimate(float3 density) {
-    return dot(sqrt(max(density, float3(0.0))),float3(0.011,0.075,0.021));
 }
 
 float3 develop(float3 x) {
@@ -81,28 +80,26 @@ fragment half4 opticsFragment(Raster in [[stage_in]],
                               texture2d<half> field [[texture(0)]],
                               constant float4 &frame [[buffer(0)]],
                               constant float4 &w [[buffer(1)]],
+                              texture2d<half> photo [[texture(1)]],
+                              constant float &cameraAspect [[buffer(3)]],
                               constant float4 *waves [[buffer(2)]]) {
     float2 uv = in.uv;
     float aspect = frame.x, t = frame.y, light = frame.z, day = frame.w;
     float2 size = float2(1,aspect);
     float2 p = (uv - 0.5)*size;
-    float3 d = float3(field.sample(linearClamp, uv).xyz);
+    float4 d = float4(field.sample(linearClamp, uv));
     float3 bg = cyclorama(p,light,day);
-    float halo = d.z*exp2(-1.8*d.x);
+    float halo = d.y*exp2(-1.8*d.x);
     float3 glow = float3(0.065,0.71,1.0);
-    bg *= 1.0 - 0.50*smoothstep(0.0,2.8,d.y);
-    bg += light*(halo*float3(0.026,0.043,0.06) + w.w*glow*(0.28*halo + 0.05*d.y));
+    bg *= 1.0 - 0.67*smoothstep(0.0,2.65,d.y);
+    bg += light*(halo*float3(0.012,0.019,0.026) + w.w*glow*(0.28*halo + 0.05*d.y));
     float coverage = smoothstep(0.68,0.88,d.x);
     if (coverage <= 0.0) return half4(half3(develop(bg)),1.0h);
 
-    // A finite baseline suppresses texel quantisation from additive half-precision blending.
-    float h = heightEstimate(d);
-    float2 ex = float2(0.007,0.0), ey = float2(0.0,0.007/aspect);
-    float2 slope = float2(
-        heightEstimate(float3(field.sample(linearClamp, uv-ex).xyz)) -
-        heightEstimate(float3(field.sample(linearClamp, uv+ex).xyz)),
-        heightEstimate(float3(field.sample(linearClamp, uv-ey).xyz)) -
-        heightEstimate(float3(field.sample(linearClamp, uv+ey).xyz))) / 0.014;
+    // Accumulating analytic derivatives with the particle pass avoids
+    // magnifying half-precision noise by differencing neighboring texels.
+    float h = 0.105*sqrt(d.y) + 0.011*sqrt(d.x);
+    float2 slope = d.zw * sqrt(4.3 / (0.19 + d.y));
     for (uint i=0; i<6; ++i) {
         float age = t - waves[i].z;
         if (age < 0.0 || age > 0.72) continue;
@@ -117,7 +114,7 @@ fragment half4 opticsFragment(Raster in [[stage_in]],
     float3 I = normalize(float3(p*0.25,-1.0));
     float3 R = reflect(I,N);
     float cosine = saturate(-dot(I,N));
-    float fresnel = 0.065 + 0.935*pow(1.0-cosine,5.0);
+    float fresnel = 0.114 + 0.886*pow(1.0-cosine,5.0);
     float3 mirror = studio(R,t,day)*light;
     float3 T = refract(I,N,1.0/(1.48+0.19*w.z));
     float2 offset = T.xy*(h*2.7 + 0.18)/max(-T.z,0.18);
@@ -126,15 +123,30 @@ fragment half4 opticsFragment(Raster in [[stage_in]],
         cyclorama(p + offset*(1.0-spread),light,day).r,
         cyclorama(p + offset,light,day).g,
         cyclorama(p + offset*(1.0+spread),light,day).b);
+#ifdef __METAL_VERSION__
+    if (cameraAspect > 0.0) {
+        float2 fit = float2(min(1.0,cameraAspect/aspect), min(1.0,aspect/cameraAspect));
+        float2 lens = (uv - 0.5) * fit + 0.5;
+        float2 bend = 0.54 * offset * fit / size;
+        float3 image = float3(photo.sample(linearClamp,lens+bend*(1.0-spread)).r,
+                              photo.sample(linearClamp,lens+bend).g,
+                              photo.sample(linearClamp,lens+bend*(1.0+spread)).b);
+        transmitted = mix(transmitted, image*image*light, 0.85);
+        float3 reflection = float3(photo.sample(linearClamp,0.5+0.48*R.xy).rgb);
+        mirror += reflection*reflection*light*0.56;
+    }
+#endif
     // Return light from the far interface, modulated by optical path length.
     float3 back = studio(reflect(T,float3(-N.xy,N.z)),t,day);
-    float3 crystal = transmitted * float3(0.80,0.93,1.0) * (1.0 - 0.36*lip);
-    crystal += back*light*float3(0.075,0.095,0.115);
+    float3 crystal = transmitted * float3(0.79,0.93,1.0) * (1.0 - 0.64*lip);
+    crystal += back*light*float3(0.122,0.161,0.182);
     crystal += light * float3(0.29,0.53,0.72)*gaussian((cosine-0.57)*11.0);
+    crystal *= 1.0 - day * (0.20 + 0.69*smoothstep(0.11,0.8,abs(R.y)));
+    crystal += light*float3(0.28,0.50,0.69)*gaussian((R.y-0.14)*7.0)*smoothstep(0.4,1.0,R.x);
     crystal = mix(crystal,mirror,fresnel);
 
     float3 metalColor = mirror * float3(0.87,0.92,1.0) + 0.007;
-    float3 film = 0.5 + 0.5*cos((1.9 + 3.3*cosine + 3.0*h + 0.22*sin(t*0.5+p.y*6.0))
+    float3 film = 0.5 + 0.5*cos((1.9 + 1.8*cosine + 5.3*h + 0.31*R.x + 0.22*sin(t*0.5+p.y*6.0))
                                 * float3(4.21,5.27,6.64));
     float3 prism = crystal*(0.44 + 1.3*film) + film*film*light*(0.13+0.22*abs(R.x));
     float3 phantom = crystal;
