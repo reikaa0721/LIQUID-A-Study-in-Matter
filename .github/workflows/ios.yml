@@ -10,7 +10,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ios:
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26-intel, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -31,18 +35,18 @@ jobs:
         run: bash Scripts/package.sh
       - uses: actions/upload-artifact@v6
         with:
-          name: LIQUID-iPhone
+          name: LIQUID-iPhone-${{ matrix.runner }}
           path: |
             build/Liquid-unsigned.ipa
             build/SHA256SUMS
       - name: Physics
         run: swift test -c release
-      - name: Simulator
+      - name: Simulator-${{ matrix.runner }}
         run: bash Scripts/simulator.sh
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: Simulator
+          name: Simulator-${{ matrix.runner }}
           path: |
             build/*.png
             build/*.xcresult
