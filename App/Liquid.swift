@@ -143,9 +143,10 @@ final class Tank: MTKView, MTKViewDelegate {
         }
         #if targetEnvironment(simulator)
         preferredFramesPerSecond = 15
-        let scale = min(contentScaleFactor, 360 / bounds.width)
+        let scale = 360 / bounds.width
         #else
-        let scale = contentScaleFactor * quality
+        // Setting drawableSize can itself change the view content scale.
+        let scale = max(1, traitCollection.displayScale) * quality
         #endif
         let size = CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
         if drawableSize != size { drawableSize = size }

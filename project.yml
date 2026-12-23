@@ -24,7 +24,7 @@ targets:
         CFBundleDisplayName: LIQUID
         NSCameraUsageDescription: "Use the rear camera to refract your surroundings inside the liquid. Frames stay on this device. 通过后置相机在液滴中折射周围景象，画面仅在本机处理。"
         CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "1"
+        CFBundleVersion: "2"
         CFBundleLocalizations: [en, zh-Hans]
         CADisableMinimumFrameDurationOnPhone: true
         UILaunchScreen: {}
