@@ -8,6 +8,7 @@
 | swift test --filter FluidTests | Debug 下 4 项流体测试通过 |
 | swiftc -frontend -parse App/*.swift Core/*.swift UITests/*.swift | 语法检查通过，未加载 Apple SDK |
 | python3 Tools/Preview/preview.py | 720 × 1560 每格，8 组输出均有限且非空 |
+| 多分辨率离屏回归 | 750 × 1334、1179 × 2556、1320 × 2868 各 8 组均通过相同检查 |
 
 测试覆盖 60 与 120 Hz 一致性、拖拽动量传递、墙面碰撞衰减、异常输入与宽高比变化。Reverie 连续演化 3,600 帧，每秒检查质量和位置边界，并检查质心位移。测试用高度与宽度比包括 1.78、2.16、2.18，以及 0.5 和 5 两个边界值。
 

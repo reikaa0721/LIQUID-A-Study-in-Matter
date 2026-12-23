@@ -6,11 +6,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: liquid-${{ github.ref }}
+  group: liquid-intel-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4

@@ -16,13 +16,13 @@ import numpy as np
 from PIL import Image
 
 
-def particles():
+def particles(aspect):
     with tempfile.TemporaryDirectory() as work:
         binary = Path(work) / "simulate"
         sources = sorted(Path("Core").glob("*.swift"))
         subprocess.run(["swiftc", *sources, "Tools/Preview/main.swift", "-o", binary],
                        check=True)
-        return np.loadtxt(subprocess.check_output([binary]).splitlines(), dtype="f4")
+        return np.loadtxt(subprocess.check_output([binary, str(aspect)]).splitlines(), dtype="f4")
 
 
 def glsl(body):
@@ -39,24 +39,26 @@ def glsl(body):
             .replace("return vec4", "result=vec4"))
 
 
-def draw():
-    points = particles()
-    width, height = 720, 1560
+def draw(width=720, height=1560):
+    points = particles(height/width)
     ctx = gl.create_context(standalone=True, backend="egl")
     source = Path("App/Optics.metal").read_text()
     density = ctx.program(vertex_shader="""#version 330
+        uniform float aspect;
         in vec3 point;
         out vec2 local;
         void main() {
             local=(vec2(gl_VertexID&1, gl_VertexID>>1)*2.-1.)*4.;
-            gl_Position=vec4((point.xy+local*point.z)/vec2(1,780./360.)*2.-1.,0.,1.);
+            gl_Position=vec4((point.xy+local*point.z)/vec2(1,aspect)*2.-1.,0.,1.);
         }""", fragment_shader="""#version 330
         in vec2 local;
         out vec4 result;
         vec3 saturate(vec3 x) {return clamp(x,0.,1.);}
         void main(){
         """ + glsl(source[source.index("float r2"):source.index("vertex Raster canvas")]))
-    field = ctx.texture((width//2, height//2), 4, dtype="f2")
+    density["aspect"].value = height/width
+    fw = min(480, max(128, width//2))
+    field = ctx.texture((fw, round(fw*height/width)), 4, dtype="f2")
     field.repeat_x = field.repeat_y = False
     deposit = ctx.framebuffer([field])
     deposit.use()
@@ -99,4 +101,4 @@ def draw():
 
 
 if __name__ == "__main__":
-    draw().save(sys.argv[1])
+    draw(*map(int, sys.argv[2:])).save(sys.argv[1])
