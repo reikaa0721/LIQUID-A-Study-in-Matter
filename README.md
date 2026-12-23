@@ -2,9 +2,13 @@
 
 为 iOS 26 及以上 iPhone 设计的实时物质实验。竖屏，离线，无账号，无第三方运行时依赖。
 
-![Crystal、Mercury、Prism、Phantom 在两种光照中的离屏对照](Documentation/Materials.png)
+|Crystal|Mercury|Prism|Phantom|
+|---|---|---|---|
+|![Crystal](Documentation/Simulator/Crystal.png)|![Mercury](Documentation/Simulator/Mercury.png)|![Prism](Documentation/Simulator/Prism.png)|![Phantom](Documentation/Simulator/Phantom.png)|
 
-上图由 Swift 求解器和两个片元着色器的 OpenGL 移植版生成。上下两排分别对应夜间和日间环境，未叠加 SwiftUI 控件。应用运行时逐帧计算，不读取此图。
+上图为 GitHub Actions 上的 iPhone 17 Pro 模拟器实测截图。为降低无显示器环境的负载，模拟器版本将 Metal 画布宽度限制在 360 像素，原生控件使用屏幕分辨率。设备版根据屏幕、帧间隔与热状态调节画布。
+
+[下载 iPhone 版 Build 2](https://raw.githubusercontent.com/reikaa0721/LIQUID-A-Study-in-Matter/ef982bd3e3012fe4caebfbf41747e4cc0397ec28/Downloads/Liquid-unsigned.ipa) · [Windows 个人签名](Documentation/Windows.md) · [测试记录](Documentation/Tests.md)
 
 ## 开始实验
 

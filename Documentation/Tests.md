@@ -17,3 +17,17 @@
 ## Apple 平台
 
 构建与测试日志以 [Actions](https://github.com/reikaa0721/LIQUID-A-Study-in-Matter/actions/workflows/ios.yml) 的实际步骤为准。工作区没有连接 iPhone。需在真机验证高刷新率、长时间热负载、运动传感器、相机权限与预览、触觉和音频路由，60/120 FPS 均为目标值。
+
+## Build 2 · iPhone 设备包
+
+[实际构建日志](https://github.com/reikaa0721/LIQUID-A-Study-in-Matter/actions/runs/51253369433/job/158317870860) 对应提交 e90c30f。GitHub 标准 macOS 26 Intel 主机使用 Xcode 26.3 和 iPhoneOS 26.2 SDK 编译 Swift、Metal 与应用资源。设备包构建、完整性检查、上传、5 项 XCTest 全部通过。该任务随后因 UI 测试失败而整体标红。
+
+- 归档内包含 Payload/Liquid.app、arm64 Mach-O、default.metallib 与 Assets.car。最低 iOS 26.0，设备族 1，版本 1.0 (2)。
+- IPA 无签名，下载到 Linux 后再次通过 unzip -tq、SHA-256、可执行文件架构和 plist 检查。仓库固定版本链接也已重新下载校验。
+- SHA-256 为 `52e6f7629e9469f06f8a6d6e584fa92de569e4b36c497ff885d057af2e4568de`。
+
+## 模拟器回归
+
+第一轮在两台云端主机上分别遇到启动超时疑点、控件自动隐藏干扰 UI 测试的问题。检查录屏还发现画面持续降采样。第二版设备渲染比例改用屏幕特征值，避免尺寸变化反馈到下一帧。模拟器改为 360 像素渲染宽度、15 FPS 目标，跳过声音及触觉初始化，自动化期间禁用闲置隐藏。模拟器测试不覆盖设备版的动态分辨率或声音、触觉路径。
+
+Build 2 在 iPhone 17 Pro 模拟器执行拖拽和四种材质切换，已逐张检查 [原始截图](Simulator)。画面保持清晰。随后实验室按钮点击后未找到 panel.done，未执行本轮的 Reverie 检查。另一台宿主机未获分配。
