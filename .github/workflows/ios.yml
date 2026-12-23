@@ -1,0 +1,40 @@
+name: Liquid
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: liquid-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcrun metal -v || xcodebuild -downloadComponent MetalToolchain
+      - name: Build and validate unsigned IPA
+        run: bash Scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LIQUID-iPhone
+          path: |
+            build/Liquid-unsigned.ipa
+            build/SHA256SUMS
+      - name: Physics
+        run: swift test -c release
+      - name: Simulator
+        run: bash Scripts/simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Simulator
+          path: |
+            build/*.png
+            build/*.xcresult
