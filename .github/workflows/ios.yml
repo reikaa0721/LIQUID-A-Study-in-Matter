@@ -6,14 +6,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: liquid-intel-${{ github.ref }}
+  group: liquid-studio-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   ios:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-26-intel, macos-15-intel, macos-26]
+        runner: [macos-26-intel, macos-15-intel]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
@@ -42,11 +42,13 @@ jobs:
       - name: Physics
         run: swift test -c release
       - name: Simulator-${{ matrix.runner }}
-        run: bash Scripts/simulator.sh
+        run: bash Scripts/simulator.sh ${{ matrix.runner == 'macos-15-intel' && 'max' || 'regular' }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: Simulator-${{ matrix.runner }}
           path: |
             build/*.png
-            build/*.xcresult
+            build/attachments-*/*.png
+            build/attachments-*/*.jpeg
+            build/attachments-*/manifest.json

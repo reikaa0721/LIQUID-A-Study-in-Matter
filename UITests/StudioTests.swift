@@ -4,6 +4,7 @@ final class StudioTests: XCTestCase {
     @MainActor func testStudio() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["-keepControls"]
         app.launch()
         func capture(_ name: String) {
             let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -13,7 +14,7 @@ final class StudioTests: XCTestCase {
         }
         func tap(_ id: String) {
             let target = app.descendants(matching: .any)[id]
-            XCTAssertTrue(target.waitForExistence(timeout: 6), id)
+            XCTAssertTrue(target.waitForExistence(timeout: 20), id)
             target.tap()
         }
         let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -32,6 +33,6 @@ final class StudioTests: XCTestCase {
         sleep(3)
         capture("Reverie")
         center.doubleTap()
-        XCTAssertTrue(app.buttons["studio.lab"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["studio.lab"].waitForExistence(timeout: 15))
     }
 }

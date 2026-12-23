@@ -18,7 +18,7 @@
 
 **[Windows 和 iPhone 安装指南](Documentation/Windows.md)** · SideStore 与 AltStore Classic 二选一，包含 PowerShell 文件校验。
 
-打开 [GitHub Actions](https://github.com/reikaa0721/LIQUID-A-Study-in-Matter/actions/workflows/ios.yml)，登录 GitHub 后在对应运行的 Artifacts 里下载 **LIQUID-iPhone**。仅在设备构建与包检查成功后才会出现该产物。解压后，在该目录运行 `shasum -a 256 -c SHA256SUMS` 核对文件。
+[直接下载 Liquid-unsigned.ipa](https://raw.githubusercontent.com/reikaa0721/LIQUID-A-Study-in-Matter/main/Downloads/Liquid-unsigned.ipa) · [SHA256SUMS](Downloads/SHA256SUMS) · [GitHub Actions 产物](https://github.com/reikaa0721/LIQUID-A-Study-in-Matter/actions/runs/51250195009/artifacts/17627889391)
 
 **Liquid-unsigned.ipa 需要个人签名。** 可使用电脑上的 [AltServer](https://altstore.io/) 给自己的 iPhone 安装 AltStore Classic，再将 IPA 传至手机，在 My Apps 中按 + 选择文件并完成个人签名。按 iOS 提示启用开发者模式并信任自己的开发者证书。免费个人签名通常有效 7 天，到期前刷新。请只在可信设备和工具上使用 Apple 账号，无需把证书或密码提交到此仓库。
 

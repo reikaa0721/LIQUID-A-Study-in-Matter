@@ -35,7 +35,9 @@ final class Tank: MTKView, MTKViewDelegate {
     private var camera: EnvironmentCamera?
     private var usingCamera = false
     private let motion = CMMotionManager()
+    #if !targetEnvironment(simulator)
     private let sound = Resonance()
+    #endif
     private var last = 0.0
     private var time = 0.0
     private var resetID = 0
@@ -51,8 +53,21 @@ final class Tank: MTKView, MTKViewDelegate {
         isMultipleTouchEnabled = true
         isPaused = true
         autoResizeDrawable = false
-        renderer = Renderer(view: self)
         delegate = self
+        #if targetEnvironment(simulator)
+        // Allow UIKit to submit its first frame before compiling pipelines
+        // on software-rendered, headless CI hosts.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) { [weak self] in
+            self?.installRenderer()
+        }
+        #else
+        installRenderer()
+        sound.prepare()
+        #endif
+    }
+
+    private func installRenderer() {
+        renderer = Renderer(view: self)
         if renderer == nil {
             let label = UILabel()
             label.text = "Metal unavailable · 无法启动 Metal"
@@ -62,7 +77,6 @@ final class Tank: MTKView, MTKViewDelegate {
             label.frame = bounds
             addSubview(label)
         }
-        sound.prepare()
     }
 
     required init(coder: NSCoder) { fatalError("Created programmatically") }
@@ -79,7 +93,9 @@ final class Tank: MTKView, MTKViewDelegate {
             if usingCamera { camera?.request(false) {} }
             usingCamera = false
             motion.stopDeviceMotionUpdates()
+            #if !targetEnvironment(simulator)
             sound.stop()
+            #endif
             touches.removeAll()
         }
     }
@@ -125,7 +141,12 @@ final class Tank: MTKView, MTKViewDelegate {
             preferredFramesPerSecond = hot || saving ? 30 : (fast && quality >= 0.9 ? 120 : 60)
             evaluateAt = time + 2
         }
+        #if targetEnvironment(simulator)
+        preferredFramesPerSecond = 15
+        let scale = min(contentScaleFactor, 360 / bounds.width)
+        #else
         let scale = contentScaleFactor * quality
+        #endif
         let size = CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
         if drawableSize != size { drawableSize = size }
     }
@@ -187,6 +208,8 @@ final class Tank: MTKView, MTKViewDelegate {
         renderer?.draw(particles: fluid.particles, weights: weights, time: t,
                        light: light, daylight: day, touches: contacts,
                        camera: usingCamera ? camera?.frame() : nil)
+        #if !targetEnvironment(simulator)
         sound.update(at: time, impact: impact, settings: settings)
+        #endif
     }
 }

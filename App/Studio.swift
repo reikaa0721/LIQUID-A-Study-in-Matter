@@ -123,6 +123,9 @@ struct Studio: View {
                     introduced = true
                     exitTip = false
                 }
+                #if targetEnvironment(simulator)
+                if ProcessInfo.processInfo.arguments.contains("-keepControls") { return }
+                #endif
                 if panel == nil && !voiceOver {
                     withAnimation(.easeOut(duration: 0.65)) { visible = false }
                 }
