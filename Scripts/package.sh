@@ -11,7 +11,7 @@ app=Payload/Liquid.app
 plutil -lint "$app/Info.plist"
 test -s "$app/default.metallib"
 test -s "$app/Assets.car"
-xcrun lipo -verify_arch arm64 "$app/Liquid"
+xcrun lipo "$app/Liquid" -verify_arch arm64
 rm -f Liquid-unsigned.ipa
 ditto -c -k --keepParent Payload Liquid-unsigned.ipa
 unzip -tq Liquid-unsigned.ipa

@@ -12,6 +12,7 @@ PY
 while read -r id; do
   xcodebuild test -scheme Liquid -destination "platform=iOS Simulator,id=$id" \
     -derivedDataPath build/simulator -parallel-testing-enabled NO -resultBundlePath "build/$id.xcresult"
+  xcrun simctl bootstatus "$id" -b
   xcrun simctl launch "$id" art.liminal.liquid
   sleep 2
   xcrun simctl io "$id" screenshot "build/$id.png"

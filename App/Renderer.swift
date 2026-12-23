@@ -1,6 +1,6 @@
 import MetalKit
 import simd
-import CoreVideo
+@preconcurrency import CoreVideo
 
 /// One additive thickness pass, then a single optical pass. All dimensions
 /// inside the shader are in viewport widths (including vertical distance).
